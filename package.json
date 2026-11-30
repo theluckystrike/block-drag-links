@@ -1,6 +1,6 @@
 {
 	"name": "block-drag-links",
-	"version": "1.0.4",
+	"version": "1.0.5",
 	"private": true,
 	"description": "Drag a heading or a block to another note to insert a link or an embed to it, and add a block ID to the source when it has none.",
 	"main": "main.js",
@@ -33,7 +33,7 @@
 		"@wdio/mocha-framework": "^9.32.0",
 		"esbuild": "^0.28.2",
 		"eslint": "^9.39.5",
-		"eslint-plugin-obsidianmd": "^0.4.2",
+		"eslint-plugin-obsidianmd": "^0.6.0",
 		"globals": "^17.13.0",
 		"happy-dom": "^20.14.6",
 		"jiti": "^2.7.0",

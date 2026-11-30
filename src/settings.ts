@@ -1,5 +1,5 @@
-import { PluginSettingTab, type Notice, type SettingDefinitionItem } from 'obsidian';
-import { sponsorsSettingItems, redrawKeepFocus } from './license/github-obsidian';
+import { PluginSettingTab, type Notice, type SettingDefinitionItem, type Setting } from 'obsidian';
+import { sponsorsSettingItems, redrawKeepFocus, proNoticeKind, renderProValueCard } from './license/github-obsidian';
 import { PRO_MULTI, PRO_READABLE, PRO_UI, isPro, proNotice } from './pro';
 import type { DragOptions } from './drag';
 import type BlockDragLinksPlugin from './main';
@@ -66,7 +66,7 @@ export class BlockDragLinksSettingTab extends PluginSettingTab {
 					: 'Free version: drag one heading or one block to insert a link, hold Ctrl or Cmd at the drop for an embed, and get a block ID in the source note. Pro adds the drag of all blocks of a selection and readable block IDs.',
 			},
 			// The Pro group comes after the settings of the plugin.
-			...(this.plugin.pro ? sponsorsSettingItems(this.plugin.pro, PRO_UI) : []),
+			{ name: 'Pro catalog value', visible: () => !this.plugin.pro || proNoticeKind(this.plugin.pro) === 'pitch', render: (setting: Setting) => { setting.settingEl.empty(); renderProValueCard(setting.settingEl, { pluginId: 'block-drag-links', surface: 'settings', detail: PRO_UI.proSummary }); } }, ...(this.plugin.pro ? sponsorsSettingItems(this.plugin.pro, PRO_UI) : []),
 		];
 	}
 

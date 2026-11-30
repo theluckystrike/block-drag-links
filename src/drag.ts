@@ -69,7 +69,7 @@ const removeMarker = StateEffect.define<string>();
 const markerField = StateField.define<ReadonlyMap<string, number>>({
 	create: () => new Map(),
 	update(value, tr) {
-		if (!tr.docChanged && tr.effects.length === 0) return value;
+		if (tr.effects.length === 0 && (!tr.docChanged || value.size === 0)) return value;
 		const out = new Map<string, number>();
 		for (const [k, p] of value) out.set(k, tr.docChanged ? tr.changes.mapPos(p, -1) : p);
 		for (const e of tr.effects) {
@@ -84,6 +84,7 @@ class HandleView {
 	private readonly handle: HTMLElement;
 	private block: Block | null = null;
 	private blockDoc: Text | null = null;
+	private shown = false;
 	private frame = 0;
 	private x = 0;
 	private y = 0;
@@ -138,6 +139,8 @@ class HandleView {
 
 	private hide(): void {
 		this.block = null;
+		if (!this.shown) return;
+		this.shown = false;
 		this.handle.hide();
 	}
 
@@ -177,6 +180,7 @@ class HandleView {
 		this.handle.style.setProperty('--bdl-left', `${Math.max(0, Math.round(content.left - outer.left - size - 6))}px`);
 		this.block = b;
 		this.blockDoc = doc;
+		this.shown = true;
 		this.handle.show();
 	}
 
