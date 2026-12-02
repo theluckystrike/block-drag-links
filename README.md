@@ -16,7 +16,7 @@ Drag the handle of a block into another note. The drop inserts a block link ther
 
 A block is a paragraph, a list item, a task, a blockquote, a callout or a table. A paragraph, a list item and a task get ` ^id` at the end of their last line. A blockquote, a callout and a table get the ID on its own line after the block, with a blank line before it and after it, as Obsidian needs. A block that has an ID keeps it, and the link uses it. A new ID has 6 letters and digits, as Obsidian makes them, and it is not used in the note yet.
 
-Free: one heading or one block for each drag, links and embeds, new block IDs. Pro: all blocks of a selection in one drag, and readable block IDs. $15 one time or $5 a month: [Sponsor](https://notemods.com/pro/go?p=block-drag-links&s=readme).
+Free: one heading or one block for each drag, links and embeds, new block IDs. Pro: all blocks of a selection in one drag, and readable block IDs. $29 once or $9 a month: [Sponsor](https://notemods.com/pro/go?p=block-drag-links&s=readme).
 
 ### The drag handle
 
