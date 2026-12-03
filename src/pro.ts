@@ -22,7 +22,7 @@ export const PRO_READABLE = 'Readable block IDs are a Pro feature.';
 
 export const PRO_UI = {
 	proSummary: 'Pro drags every block of a selection at one time, one link for each block, and makes readable block ids from the first words of the block.',
-	priceText: 'Sponsor $5 a month, or $15 once. When you have paid $15 in total, Pro stays on.',
+	priceText: 'Sponsor $29 once or $9 a month. When you have paid $29 in total, Pro stays on.',
 };
 
 type Listener = () => void;
