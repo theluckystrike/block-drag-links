@@ -66,7 +66,24 @@ export class BlockDragLinksSettingTab extends PluginSettingTab {
 					: 'Free version: drag one heading or one block to insert a link, hold Ctrl or Cmd at the drop for an embed, and get a block ID in the source note. Pro adds the drag of all blocks of a selection and readable block IDs.',
 			},
 			// The Pro group comes after the settings of the plugin.
-			{ name: 'Pro catalog value', visible: () => !this.plugin.pro || proNoticeKind(this.plugin.pro) === 'pitch', render: (setting: Setting) => { setting.settingEl.empty(); renderProValueCard(setting.settingEl, { pluginId: 'block-drag-links', surface: 'settings', detail: PRO_UI.proSummary }); } }, ...(this.plugin.pro ? sponsorsSettingItems(this.plugin.pro, PRO_UI) : []),
+			{
+				name: 'Pro catalog value',
+				visible: () => !this.plugin.pro || proNoticeKind(this.plugin.pro) === 'pitch',
+				render: (setting: Setting) => {
+					setting.settingEl.empty();
+					renderProValueCard(setting.settingEl, {
+						pluginId: 'block-drag-links',
+						surface: 'settings',
+						detail: PRO_UI.proSummary,
+						proFeatures: [
+							'Drag every block in a multi-block selection at once, inserting one link per line',
+							'Generate readable block IDs from the first three words of a block (such as ^call-bob-about)',
+							'Combine multi-block drag with Ctrl or Cmd drop to embed all selected blocks together',
+						],
+					});
+				},
+			},
+			...(this.plugin.pro ? sponsorsSettingItems(this.plugin.pro, PRO_UI) : []),
 		];
 	}
 
