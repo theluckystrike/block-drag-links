@@ -19,7 +19,7 @@ export const DEFAULT_SETTINGS: BlockDragLinksSettings = {
 
 /** Fills gaps and drops bad values from saved data, so old or hand-edited data.json never breaks the plugin. */
 export function normalizeSettings(saved: Partial<BlockDragLinksSettings> | null | undefined): BlockDragLinksSettings {
-	const s = saved ?? {};
+	const s = saved && typeof saved === 'object' ? saved : {};
 	return {
 		multiBlock: typeof s.multiBlock === 'boolean' ? s.multiBlock : DEFAULT_SETTINGS.multiBlock,
 		readableIds: typeof s.readableIds === 'boolean' ? s.readableIds : DEFAULT_SETTINGS.readableIds,

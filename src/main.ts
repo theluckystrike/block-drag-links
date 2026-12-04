@@ -3,7 +3,7 @@ import type { SponsorsManager } from './license/index';
 import { createGitHubSponsors } from './license/github-obsidian';
 import { SPONSORS, bindPro, isPro, resetPro } from './pro';
 import { DEFAULT_SETTINGS, BlockDragLinksSettingTab, effectiveOptions, normalizeSettings, type BlockDragLinksSettings } from './settings';
-import { dragExtension } from './drag';
+import { dragExtension, resetDragSession } from './drag';
 import { setupHello } from './hello/index';
 import WHATS_NEW from './whats-new.json';
 
@@ -32,13 +32,17 @@ export default class BlockDragLinksPlugin extends Plugin {
 		this.registerEditorExtension(dragExtension({ app: this.app, options: () => effectiveOptions(this.settings, isPro()) }));
 
 		this.app.workspace.onLayoutReady(() => {
+			if (this.pro !== pro) return;
 			void pro.refresh();
 			this.registerInterval(window.setInterval(() => void pro.refresh(), PRO_TICK_MS));
 		});
 	}
 
 	onunload(): void {
+		resetDragSession();
 		resetPro();
+		this.pro = null;
+		this.settingTab = null;
 	}
 
 	async loadSettings(): Promise<void> {

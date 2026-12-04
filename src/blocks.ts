@@ -66,10 +66,11 @@ const HTML_LONE_TAG = /^ {0,3}(?:<[A-Za-z][A-Za-z0-9-]*(?:\s+[A-Za-z_:][\w.:-]*(
 const END_ID = /(?:^|\s)\^([A-Za-z0-9-]+)[ \t]*$/;
 const ID_LINE = /^\^([A-Za-z0-9-]+)[ \t]*$/;
 
-/** Strips a trailing carriage return, so CRLF notes give the same lines as LF notes. */
+/** Strips a leading UTF-8 BOM and a trailing carriage return, so BOM/CRLF notes give the same lines as LF notes. */
 function bare(line: string | undefined): string {
 	if (line === undefined) return '';
-	return line.endsWith('\r') ? line.slice(0, -1) : line;
+	const withoutBom = line.startsWith('\uFEFF') ? line.slice(1) : line;
+	return withoutBom.endsWith('\r') ? withoutBom.slice(0, -1) : withoutBom;
 }
 
 /** Indent width, a tab counts as 4. */
@@ -244,9 +245,9 @@ export function headingText(line: string): string | null {
  */
 export function findBlock(rawLines: readonly string[], line: number, classes?: Uint8Array): BlockResult {
 	const n = rawLines.length;
+	if (!Number.isInteger(line) || line < 0 || line >= n) return { kind: 'empty', refused: true };
 	const cls = classes ?? classifyLines(rawLines);
 	const at = (i: number) => bare(rawLines[i]);
-	if (line < 0 || line >= n) return { kind: 'empty', refused: true };
 	const c = cls[line];
 	if (c === LineClass.Frontmatter) return { kind: 'frontmatter', refused: true };
 	if (c === LineClass.Code) return { kind: 'code', refused: true };
@@ -383,7 +384,8 @@ export function reuseId(rawLines: readonly string[], block: Block, known: readon
 /** Every block id in the note text, in lower case (Obsidian matches ids without case). */
 export function collectIds(text: string): string[] {
 	const out = new Set<string>();
-	for (const m of text.matchAll(/(?:^|\s)\^([A-Za-z0-9-]+)[ \t]*\r?$/gm)) out.add((m[1] ?? '').toLowerCase());
+	const clean = text.startsWith('\uFEFF') ? text.slice(1) : text;
+	for (const m of clean.matchAll(/(?:^|\s)\^([A-Za-z0-9-]+)[ \t]*\r?$/gm)) out.add((m[1] ?? '').toLowerCase());
 	return [...out];
 }
 
@@ -394,7 +396,11 @@ export function newBlockId(taken: readonly string[], rand: () => number = Math.r
 	const used = new Set(taken.map((t) => t.toLowerCase()));
 	for (let attempt = 0; attempt < 1000; attempt++) {
 		let id = '';
-		for (let i = 0; i < 6; i++) id += ID_CHARS.charAt(Math.floor(rand() * ID_CHARS.length) % ID_CHARS.length);
+		for (let i = 0; i < 6; i++) {
+			const r = rand();
+			const clamped = Number.isFinite(r) ? Math.min(Math.max(r, 0), 1 - Number.EPSILON) : 0;
+			id += ID_CHARS.charAt(Math.floor(clamped * ID_CHARS.length) % ID_CHARS.length);
+		}
 		if (!used.has(id)) return id;
 	}
 	// 36^6 ids: this line runs only with a broken random source.
@@ -438,7 +444,7 @@ export interface Insertion {
  * Returns null for a heading or a block that has an id.
  */
 export function idInsertion(rawLines: readonly string[], block: Block, id: string, eol = '\n'): Insertion | null {
-	if (block.kind === 'heading' || block.id !== null) return null;
+	if (block.kind === 'heading' || block.id !== null || !id || !Number.isInteger(block.end) || block.end < 0 || block.end >= rawLines.length) return null;
 	const last = bare(rawLines[block.end] ?? '');
 	if (block.kind === 'quote' || block.kind === 'callout' || block.kind === 'table') {
 		const next = rawLines[block.end + 1];
@@ -450,6 +456,7 @@ export function idInsertion(rawLines: readonly string[], block: Block, id: strin
 
 /** Applies an insertion to the note text. Every other byte stays the same. Keeps CRLF line ends. */
 export function applyInsertion(text: string, ins: Insertion): string {
+	if (!Number.isInteger(ins.line) || ins.line < 0) return text;
 	let offset = 0;
 	for (let i = 0; i < ins.line; i++) {
 		const nl = text.indexOf('\n', offset);
@@ -501,10 +508,11 @@ export function buildLink(generated: string, subpath: string, sameNote: boolean,
  * Pro: the blocks between two lines (inclusive), in order, each one time. Refused lines are skipped.
  */
 export function blocksInRange(rawLines: readonly string[], from: number, to: number, classes?: Uint8Array): Block[] {
+	if (rawLines.length === 0 || !Number.isFinite(from) || !Number.isFinite(to)) return [];
 	const cls = classes ?? classifyLines(rawLines);
 	const out: Block[] = [];
-	let line = Math.max(0, Math.min(from, to));
-	const last = Math.min(rawLines.length - 1, Math.max(from, to));
+	let line = Math.max(0, Math.floor(Math.min(from, to)));
+	const last = Math.min(rawLines.length - 1, Math.floor(Math.max(from, to)));
 	while (line <= last) {
 		const b = findBlock(rawLines, line, cls);
 		if (isRefusal(b)) {

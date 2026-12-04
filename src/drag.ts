@@ -35,6 +35,10 @@ interface Session {
 
 /** The drag in progress. A drop must carry the same token. */
 let session: Session | null = null;
+/** Clears any in-progress drag session (called on plugin unload). */
+export function resetDragSession(): void {
+	session = null;
+}
 /** For tests and the notice text: the result of the last drop. */
 export const lastDrop: { result: string } = { result: '' };
 
@@ -86,6 +90,7 @@ class HandleView {
 	private blockDoc: Text | null = null;
 	private shown = false;
 	private frame = 0;
+	private dragEndTimer: number | null = null;
 	private x = 0;
 	private y = 0;
 	private readonly onMove = (e: MouseEvent) => this.move(e);
@@ -99,7 +104,9 @@ class HandleView {
 	private readonly onDragStart = (e: DragEvent) => this.dragStart(e);
 	private readonly onDragEnd = () => {
 		this.view.dom.removeClass('bdl-dragging');
-		window.setTimeout(() => {
+		if (this.dragEndTimer !== null) window.clearTimeout(this.dragEndTimer);
+		this.dragEndTimer = window.setTimeout(() => {
+			this.dragEndTimer = null;
 			if (session?.view === this.view) session = null;
 		}, 0);
 		this.hide();
@@ -129,6 +136,11 @@ class HandleView {
 
 	destroy(): void {
 		if (this.frame) window.cancelAnimationFrame(this.frame);
+		if (this.dragEndTimer !== null) {
+			window.clearTimeout(this.dragEndTimer);
+			this.dragEndTimer = null;
+		}
+		if (session?.view === this.view) session = null;
 		this.view.dom.removeEventListener('mousemove', this.onMove);
 		this.view.dom.removeEventListener('mouseleave', this.onLeave);
 		this.view.scrollDOM.removeEventListener('scroll', this.onScroll);
@@ -168,9 +180,10 @@ class HandleView {
 		const x = Math.min(Math.max(this.x, content.left + 2), content.right - 2);
 		const pos = view.posAtCoords({ x, y: this.y }, false);
 		const doc = view.state.doc;
+		if (pos === null || pos < 0 || pos > doc.length) return this.hide();
 		const { lines, classes } = linesOf(doc);
 		const b = findBlock(lines, doc.lineAt(pos).number - 1, classes);
-		if (isRefusal(b)) return this.hide();
+		if (isRefusal(b) || b.start + 1 > doc.lines) return this.hide();
 		const outer = view.dom.getBoundingClientRect();
 		const lb = view.lineBlockAt(doc.line(b.start + 1).from);
 		const top = view.documentTop + lb.top - outer.top;
@@ -254,7 +267,11 @@ function findWriter(app: App, s: Session, target: EditorView): SourceWriter {
 }
 
 function sameLines(current: readonly string[], item: DragItem): boolean {
-	const now = current.slice(item.block.start, item.block.end + 1).map((l) => (l.endsWith('\r') ? l.slice(0, -1) : l));
+	const now = current.slice(item.block.start, item.block.end + 1).map((l, idx) => {
+		const stripped = l.endsWith('\r') ? l.slice(0, -1) : l;
+		const snap = item.snapshot[idx] ?? '';
+		return item.block.start + idx === 0 && stripped.startsWith('\uFEFF') && !snap.startsWith('\uFEFF') ? stripped.slice(1) : stripped;
+	});
 	return now.length === item.snapshot.length && now.every((l, i) => l === item.snapshot[i]);
 }
 
@@ -410,7 +427,16 @@ export function dragExtension(host: DragHost): Extension {
 					session = null;
 					const pos = view.posAtCoords({ x: e.clientX, y: e.clientY }, false);
 					// A drop inside a dragged block of the same note does nothing.
-					if (fileOf(view)?.path === s.path && s.items.some((it) => pos >= view.state.doc.line(it.block.start + 1).from && pos <= view.state.doc.line(it.block.end + 1).to)) {
+					if (
+						fileOf(view)?.path === s.path &&
+						s.items.some(
+							(it) =>
+								it.block.start + 1 <= view.state.doc.lines &&
+								it.block.end + 1 <= view.state.doc.lines &&
+								pos >= view.state.doc.line(it.block.start + 1).from &&
+								pos <= view.state.doc.line(it.block.end + 1).to,
+						)
+					) {
 						lastDrop.result = 'inside';
 						return true;
 					}
